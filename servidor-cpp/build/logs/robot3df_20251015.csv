@@ -1,0 +1,27 @@
+Date,Time,Level,Module,Message,UserID,ClientIP
+2025-10-15,10:59:57,INFO,SERVER,"Métodos XML-RPC registrados",,
+2025-10-15,10:59:57,INFO,SERVER,"Servidor XML-RPC inicializado correctamente",,
+2025-10-15,10:59:57,INFO,SERVER,"Servidor XML-RPC iniciado en puerto 8081",,
+2025-10-15,11:02:36,INFO,SERVER,"Métodos XML-RPC registrados",,
+2025-10-15,11:02:36,INFO,SERVER,"Servidor XML-RPC inicializado correctamente",,
+2025-10-15,11:02:36,INFO,SERVER,"Servidor XML-RPC iniciado en puerto 8080",,
+2025-10-15,11:04:06,INFO,SERVER,"Métodos XML-RPC registrados",,
+2025-10-15,11:04:06,INFO,SERVER,"Servidor XML-RPC inicializado correctamente",,
+2025-10-15,11:04:06,ERROR,SERVER,"Error iniciando servidor: Unable to create Abyss channel switch from socket address.  Unable to bind socket to the socket address.  bind() failed with errno 98 (Address already in use)",,
+2025-10-15,11:12:59,REQUEST,XMLRPC,"XML-RPC Request: authenticate - Login attempt",admin,127.0.0.1
+2025-10-15,11:12:59,INFO,AUTH,"Login exitoso para usuario admin",admin,127.0.0.1
+2025-10-15,11:13:31,REQUEST,XMLRPC,"XML-RPC Request: authenticate - Login attempt",admin,127.0.0.1
+2025-10-15,11:13:31,INFO,AUTH,"Login exitoso para usuario admin",admin,127.0.0.1
+2025-10-15,11:13:31,REQUEST,XMLRPC,"XML-RPC Request: robot.getStatus",admin,127.0.0.1
+2025-10-15,11:14:24,REQUEST,XMLRPC,"XML-RPC Request: authenticate - Login attempt",admin,127.0.0.1
+2025-10-15,11:14:24,INFO,AUTH,"Login exitoso para usuario admin",admin,127.0.0.1
+2025-10-15,11:14:24,REQUEST,XMLRPC,"XML-RPC Request: robot.getStatus",admin,127.0.0.1
+2025-10-15,11:17:46,INFO,SERVER,"Métodos XML-RPC registrados",,
+2025-10-15,11:17:46,INFO,SERVER,"Servidor XML-RPC inicializado correctamente",,
+2025-10-15,11:17:46,INFO,SERVER,"Servidor XML-RPC iniciado en puerto 8080",,
+2025-10-15,11:19:34,REQUEST,XMLRPC,"XML-RPC Request: authenticate - Login attempt",admin,127.0.0.1
+2025-10-15,11:19:34,INFO,AUTH,"Login exitoso para usuario admin",admin,127.0.0.1
+2025-10-15,11:21:11,REQUEST,XMLRPC,"XML-RPC Request: authenticate - Login attempt",admin,127.0.0.1
+2025-10-15,11:21:11,INFO,AUTH,"Login exitoso para usuario admin",admin,127.0.0.1
+2025-10-15,11:21:27,REQUEST,XMLRPC,"XML-RPC Request: robot.getStatus",admin,127.0.0.1
+2025-10-15,11:22:07,REQUEST,XMLRPC,"XML-RPC Request: robot.moveTo - X:10.000000 Y:20.000000 Z:30.000000",admin,127.0.0.1

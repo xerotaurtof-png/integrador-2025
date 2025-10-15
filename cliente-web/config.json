@@ -1,0 +1,33 @@
+{
+    "server": {
+        "defaultUrl": "http://localhost:8080/RPC2",
+        "timeout": 30000,
+        "retryAttempts": 3
+    },
+    "robot": {
+        "limits": {
+            "x": { "min": -500, "max": 500 },
+            "y": { "min": -500, "max": 500 },
+            "z": { "min": 0, "max": 400 }
+        },
+        "maxVelocity": {
+            "linear": 100,
+            "xy": 80,
+            "z": 50
+        },
+        "defaultVelocity": 10,
+        "statusUpdateInterval": 2000
+    },
+    "ui": {
+        "sessionTimeout": 7200000,
+        "sessionRenewalInterval": 1800000,
+        "notificationTimeout": 5000,
+        "maxCommandHistory": 100
+    },
+    "features": {
+        "enableAutoReconnect": true,
+        "enableOfflineDetection": true,
+        "enableDebugMode": false,
+        "enableAnimations": true
+    }
+}

@@ -1,0 +1,7 @@
+/home/meza-12186/Documents/integrador 2025/servidor-cpp/build/CMakeFiles/robot3df_server.dir
+/home/meza-12186/Documents/integrador 2025/servidor-cpp/build/CMakeFiles/edit_cache.dir
+/home/meza-12186/Documents/integrador 2025/servidor-cpp/build/CMakeFiles/rebuild_cache.dir
+/home/meza-12186/Documents/integrador 2025/servidor-cpp/build/CMakeFiles/list_install_components.dir
+/home/meza-12186/Documents/integrador 2025/servidor-cpp/build/CMakeFiles/install.dir
+/home/meza-12186/Documents/integrador 2025/servidor-cpp/build/CMakeFiles/install/local.dir
+/home/meza-12186/Documents/integrador 2025/servidor-cpp/build/CMakeFiles/install/strip.dir

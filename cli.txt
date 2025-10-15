@@ -1,0 +1,17 @@
+╔══════════════════════════════════╗
+║        PANEL DE COMANDO CLI      ║
+╠══════════════════════════════════╣
+║ Usuario: admin                   ║
+║ Estado conexión: Conectado       ║
+╠══════════════════════════════════╣
+║ [1] Activar Motores              ║
+║ [2] Desactivar Motores           ║
+║ [3] Ir a posición de origen      ║
+║ [4] Mover a posición (X,Y,Z)     ║
+║ [5] Activar efector final        ║
+║ [6] Desactivar efector final     ║
+║ [7] Subir archivo G-Code         ║
+║ [8] Ejecutar archivo G-Code      ║
+║ [9] Ver log del servidor         ║
+║ [0] Salir                        ║
+╚══════════════════════════════════╝

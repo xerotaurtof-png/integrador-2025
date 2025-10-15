@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot 3DF - Control Remoto</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div id="app">
+        <!-- Login Screen -->
+        <div id="login-container" class="container-fluid vh-100 d-flex align-items-center justify-content-center">
+            <div class="row w-100">
+                <div class="col-md-4 mx-auto">
+                    <div class="card shadow">
+                        <div class="card-header text-center bg-primary text-white">
+                            <h3><i class="fas fa-robot"></i> Robot 3DF Control</h3>
+                        </div>
+                        <div class="card-body">
+                            <form id="login-form">
+                                <div class="mb-3">
+                                    <label for="username" class="form-label">Usuario</label>
+                                    <input type="text" class="form-control" id="username" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password" class="form-label">Contraseña</label>
+                                    <input type="password" class="form-control" id="password" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="server-url" class="form-label">Servidor</label>
+                                    <input type="text" class="form-control" id="server-url" value="http://localhost:8080/RPC2" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+                                </button>
+                            </form>
+                            <div id="login-error" class="alert alert-danger mt-3 d-none"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <div id="main-container" class="d-none">
+            <!-- Navigation -->
+            <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+                <div class="container-fluid">
+                    <span class="navbar-brand">
+                        <i class="fas fa-robot"></i> Robot 3DF - <span id="user-info"></span>
+                    </span>
+                    <div class="navbar-nav ms-auto">
+                        <button class="btn btn-outline-light" id="logout-btn">
+                            <i class="fas fa-sign-out-alt"></i> Cerrar Sesión
+                        </button>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Main Content -->
+            <div class="container-fluid mt-3">
+                <div class="row">
+                    <!-- Sidebar -->
+                    <div class="col-md-3">
+                        <div class="card">
+                            <div class="card-header">
+                                <h5><i class="fas fa-cogs"></i> Panel de Control</h5>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="list-group list-group-flush">
+                                    <button class="list-group-item list-group-item-action" data-tab="status">
+                                        <i class="fas fa-info-circle"></i> Estado del Robot
+                                    </button>
+                                    <button class="list-group-item list-group-item-action" data-tab="manual">
+                                        <i class="fas fa-hand-paper"></i> Control Manual
+                                    </button>
+                                    <button class="list-group-item list-group-item-action" data-tab="automatic">
+                                        <i class="fas fa-play-circle"></i> Modo Automático
+                                    </button>
+                                    <button class="list-group-item list-group-item-action" data-tab="files">
+                                        <i class="fas fa-file-code"></i> Archivos G-Code
+                                    </button>
+                                    <button class="list-group-item list-group-item-action" data-tab="reports">
+                                        <i class="fas fa-chart-line"></i> Reportes
+                                    </button>
+                                    <button class="list-group-item list-group-item-action admin-only d-none" data-tab="admin">
+                                        <i class="fas fa-user-shield"></i> Administración
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Robot Status Widget -->
+                        <div class="card mt-3">
+                            <div class="card-header">
+                                <h6><i class="fas fa-heartbeat"></i> Estado Actual</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="robot-status">
+                                    <p><strong>Conexión:</strong> <span id="connection-status" class="badge bg-secondary">Desconectado</span></p>
+                                    <p><strong>Posición:</strong></p>
+                                    <ul class="list-unstyled ms-3">
+                                        <li>X: <span id="pos-x">0.0</span> mm</li>
+                                        <li>Y: <span id="pos-y">0.0</span> mm</li>
+                                        <li>Z: <span id="pos-z">0.0</span> mm</li>
+                                    </ul>
+                                    <p><strong>Efector:</strong> <span id="effector-status" class="badge bg-secondary">Desactivado</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Main Panel -->
+                    <div class="col-md-9">
+                        <div id="content-area">
+                            <!-- Status Tab -->
+                            <div id="tab-status" class="tab-content active">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-info-circle"></i> Estado del Robot</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <h6>Información General</h6>
+                                                <div id="general-info">
+                                                    <!-- Dynamic content will be loaded here -->
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <h6>Historial de Comandos</h6>
+                                                <div id="command-history" style="height: 300px; overflow-y: auto;">
+                                                    <!-- Dynamic content will be loaded here -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Manual Control Tab -->
+                            <div id="tab-manual" class="tab-content">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-hand-paper"></i> Control Manual</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Manual controls will be implemented here -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Automatic Mode Tab -->
+                            <div id="tab-automatic" class="tab-content">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-play-circle"></i> Modo Automático</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Automatic mode controls will be implemented here -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Files Tab -->
+                            <div id="tab-files" class="tab-content">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-file-code"></i> Gestión de Archivos G-Code</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- File management will be implemented here -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Reports Tab -->
+                            <div id="tab-reports" class="tab-content">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-chart-line"></i> Reportes</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Reports will be implemented here -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Admin Tab -->
+                            <div id="tab-admin" class="tab-content">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-user-shield"></i> Panel de Administración</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <!-- Admin controls will be implemented here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xmlrpc/0.3.2/xmlrpc.min.js"></script>
+    
+    <!-- Application Scripts -->
+    <script type="module" src="assets/js/modules/xmlrpc-client.js"></script>
+    <script type="module" src="assets/js/modules/auth-manager.js"></script>
+    <script type="module" src="assets/js/modules/robot-controller.js"></script>
+    <script type="module" src="assets/js/modules/ui-manager.js"></script>
+    <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

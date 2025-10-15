@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test XML-RPC - Robot 3DF</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            max-width: 800px; 
+            margin: 40px auto; 
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            background: white;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 10px 0;
+            border-left: 4px solid #007bff;
+        }
+        .error {
+            border-left-color: #dc3545;
+            background: #f8d7da;
+        }
+        .success {
+            border-left-color: #28a745;
+            background: #d4edda;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            overflow-x: auto;
+        }
+        input, select {
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🤖 Test XML-RPC - Robot 3DF</h1>
+    
+    <div class="container">
+        <h2>Configuración del Servidor</h2>
+        <label>URL del Servidor:</label>
+        <input type="text" id="serverUrl" value="http://localhost:8080/RPC2" style="width: 300px;">
+        <button onclick="testConnection()">🔗 Probar Conexión</button>
+    </div>
+
+    <div class="container">
+        <h2>Autenticación</h2>
+        <label>Usuario:</label>
+        <input type="text" id="username" value="admin">
+        <label>Contraseña:</label>
+        <input type="password" id="password" value="admin">
+        <button onclick="testLogin()">🔑 Autenticarse</button>
+        <button onclick="testLogout()">🚪 Cerrar Sesión</button>
+    </div>
+
+    <div class="container">
+        <h2>Comandos del Robot</h2>
+        <button onclick="getRobotStatus()">📊 Estado del Robot</button>
+        <button onclick="connectRobot()">🔌 Conectar Robot</button>
+        <button onclick="enableMotors()">⚡ Habilitar Motores</button>
+        <button onclick="moveRobot()">🏃 Mover Robot</button>
+        <button onclick="moveHome()">🏠 Ir a Home</button>
+        <button onclick="activateEffector()">🦾 Activar Efector</button>
+    </div>
+
+    <div class="container">
+        <h2>Resultados</h2>
+        <div id="results"></div>
+    </div>
+
+    <script>
+        let sessionToken = null;
+
+        // Función para hacer llamadas XML-RPC
+        async function callXMLRPC(method, params = []) {
+            const serverUrl = document.getElementById('serverUrl').value;
+            
+            try {
+                const payload = buildXMLRPCPayload(method, params);
+                
+                const response = await fetch(serverUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'text/xml',
+                        'User-Agent': 'Robot3DF-TestClient/1.0'
+                    },
+                    body: payload
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP Error: ${response.status} ${response.statusText}`);
+                }
+
+                const xmlText = await response.text();
+                return parseXMLRPCResponse(xmlText);
+                
+            } catch (error) {
+                console.error('XML-RPC call failed:', error);
+                throw error;
+            }
+        }
+
+        // Construir payload XML-RPC
+        function buildXMLRPCPayload(method, params) {
+            let paramsXML = '';
+            
+            if (params && params.length > 0) {
+                const paramValues = params.map(param => valueToXML(param)).join('');
+                paramsXML = `<params>${paramValues}</params>`;
+            }
+
+            return `<?xml version="1.0" encoding="UTF-8"?>
+<methodCall>
+    <methodName>${method}</methodName>
+    ${paramsXML}
+</methodCall>`;
+        }
+
+        // Convertir valor a XML
+        function valueToXML(value) {
+            let xmlValue = '';
+            
+            if (typeof value === 'string') {
+                xmlValue = `<string>${escapeXML(value)}</string>`;
+            } else if (typeof value === 'number') {
+                if (Number.isInteger(value)) {
+                    xmlValue = `<int>${value}</int>`;
+                } else {
+                    xmlValue = `<double>${value}</double>`;
+                }
+            } else if (typeof value === 'boolean') {
+                xmlValue = `<boolean>${value ? 1 : 0}</boolean>`;
+            }
+            
+            return `<param><value>${xmlValue}</value></param>`;
+        }
+
+        // Escapar XML
+        function escapeXML(str) {
+            return str.replace(/[<>&'"]/g, function(c) {
+                switch (c) {
+                    case '<': return '&lt;';
+                    case '>': return '&gt;';
+                    case '&': return '&amp;';
+                    case "'": return '&apos;';
+                    case '"': return '&quot;';
+                }
+            });
+        }
+
+        // Parsear respuesta XML-RPC
+        function parseXMLRPCResponse(xmlText) {
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+            
+            if (xmlDoc.getElementsByTagName('parsererror').length > 0) {
+                throw new Error('Error parsing XML response');
+            }
+
+            const faultElement = xmlDoc.getElementsByTagName('fault')[0];
+            if (faultElement) {
+                const faultValue = parseValue(faultElement.getElementsByTagName('value')[0]);
+                throw new Error(`RPC Fault: ${faultValue.faultString} (Code: ${faultValue.faultCode})`);
+            }
+
+            const valueElement = xmlDoc.getElementsByTagName('value')[0];
+            if (valueElement) {
+                return parseValue(valueElement);
+            }
+
+            throw new Error('Invalid XML-RPC response format');
+        }
+
+        // Parsear valor XML
+        function parseValue(valueElement) {
+            const children = valueElement.children;
+            
+            if (children.length === 0) {
+                return valueElement.textContent;
+            }
+
+            const typeElement = children[0];
+            const typeName = typeElement.tagName.toLowerCase();
+
+            switch (typeName) {
+                case 'string':
+                    return typeElement.textContent;
+                case 'int':
+                case 'i4':
+                    return parseInt(typeElement.textContent);
+                case 'double':
+                    return parseFloat(typeElement.textContent);
+                case 'boolean':
+                    return typeElement.textContent === '1';
+                case 'struct':
+                    const struct = {};
+                    const members = typeElement.getElementsByTagName('member');
+                    Array.from(members).forEach(member => {
+                        const name = member.getElementsByTagName('name')[0].textContent;
+                        const value = parseValue(member.getElementsByTagName('value')[0]);
+                        struct[name] = value;
+                    });
+                    return struct;
+                default:
+                    return typeElement.textContent;
+            }
+        }
+
+        // Mostrar resultado
+        function showResult(title, data, isError = false) {
+            const resultsDiv = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = `result ${isError ? 'error' : 'success'}`;
+            
+            div.innerHTML = `
+                <h3>${title}</h3>
+                <pre>${JSON.stringify(data, null, 2)}</pre>
+                <small>${new Date().toLocaleString()}</small>
+            `;
+            
+            resultsDiv.insertBefore(div, resultsDiv.firstChild);
+        }
+
+        // Funciones de prueba
+        async function testConnection() {
+            try {
+                const result = await callXMLRPC('system.listMethods');
+                showResult('✅ Conexión Exitosa', { methods: result });
+            } catch (error) {
+                showResult('❌ Error de Conexión', { error: error.message }, true);
+            }
+        }
+
+        async function testLogin() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                const result = await callXMLRPC('authenticate', [username, password, 'web-test-client']);
+                if (result.success) {
+                    sessionToken = result.sessionToken;
+                    showResult('🔑 Login Exitoso', result);
+                } else {
+                    showResult('❌ Login Fallido', result, true);
+                }
+            } catch (error) {
+                showResult('❌ Error en Login', { error: error.message }, true);
+            }
+        }
+
+        async function testLogout() {
+            sessionToken = null;
+            showResult('🚪 Sesión Cerrada', { message: 'Token eliminado localmente' });
+        }
+
+        async function getRobotStatus() {
+            if (!sessionToken) {
+                showResult('❌ Error', { error: 'No hay sesión activa' }, true);
+                return;
+            }
+            
+            try {
+                const result = await callXMLRPC('robot.getStatus', [sessionToken]);
+                showResult('📊 Estado del Robot', result);
+            } catch (error) {
+                showResult('❌ Error obteniendo estado', { error: error.message }, true);
+            }
+        }
+
+        async function connectRobot() {
+            if (!sessionToken) {
+                showResult('❌ Error', { error: 'No hay sesión activa' }, true);
+                return;
+            }
+            
+            try {
+                const result = await callXMLRPC('robot.connect', [sessionToken]);
+                showResult('🔌 Conectar Robot', result);
+            } catch (error) {
+                showResult('❌ Error conectando robot', { error: error.message }, true);
+            }
+        }
+
+        async function enableMotors() {
+            if (!sessionToken) {
+                showResult('❌ Error', { error: 'No hay sesión activa' }, true);
+                return;
+            }
+            
+            try {
+                const result = await callXMLRPC('robot.enableMotors', [sessionToken]);
+                showResult('⚡ Habilitar Motores', result);
+            } catch (error) {
+                showResult('❌ Error habilitando motores', { error: error.message }, true);
+            }
+        }
+
+        async function moveRobot() {
+            if (!sessionToken) {
+                showResult('❌ Error', { error: 'No hay sesión activa' }, true);
+                return;
+            }
+            
+            try {
+                const result = await callXMLRPC('robot.moveTo', [sessionToken, 10, 20, 30, 25]);
+                showResult('🏃 Mover Robot', result);
+            } catch (error) {
+                showResult('❌ Error moviendo robot', { error: error.message }, true);
+            }
+        }
+
+        async function moveHome() {
+            if (!sessionToken) {
+                showResult('❌ Error', { error: 'No hay sesión activa' }, true);
+                return;
+            }
+            
+            try {
+                const result = await callXMLRPC('robot.moveHome', [sessionToken]);
+                showResult('🏠 Ir a Home', result);
+            } catch (error) {
+                showResult('❌ Error yendo a home', { error: error.message }, true);
+            }
+        }
+
+        async function activateEffector() {
+            if (!sessionToken) {
+                showResult('❌ Error', { error: 'No hay sesión activa' }, true);
+                return;
+            }
+            
+            try {
+                const result = await callXMLRPC('robot.activateEffector', [sessionToken]);
+                showResult('🦾 Activar Efector', result);
+            } catch (error) {
+                showResult('❌ Error activando efector', { error: error.message }, true);
+            }
+        }
+    </script>
+</body>
+</html>

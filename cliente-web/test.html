@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Robot 3DF - Pruebas</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; }
+        .error { background-color: #f8d7da; color: #721c24; }
+        .warning { background-color: #fff3cd; color: #856404; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        textarea { width: 100%; height: 200px; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h1>Pruebas del Cliente Web Robot 3DF</h1>
+    
+    <div class="test-section">
+        <h2>1. Prueba de Comunicación XML-RPC</h2>
+        <button onclick="testXMLRPCConnection()">Probar Conexión</button>
+        <div id="xmlrpc-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Prueba de Autenticación</h2>
+        <input type="text" id="test-username" placeholder="Usuario" value="admin">
+        <input type="password" id="test-password" placeholder="Contraseña" value="admin">
+        <input type="text" id="test-server" placeholder="Servidor" value="http://localhost:8080">
+        <button onclick="testAuthentication()">Probar Login</button>
+        <div id="auth-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Prueba de Estado del Robot</h2>
+        <button onclick="testRobotStatus()">Obtener Estado</button>
+        <div id="status-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. Prueba de Comandos Básicos</h2>
+        <button onclick="testBasicCommands()">Probar Comandos</button>
+        <div id="commands-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>5. Simulador de Respuestas XML-RPC</h2>
+        <p>Simula respuestas del servidor para probar el parseo:</p>
+        <textarea id="xml-input" placeholder="Pegar aquí respuesta XML-RPC del servidor...">
+<?xml version="1.0" encoding="UTF-8"?>
+<methodResponse>
+    <params>
+        <param>
+            <value>
+                <struct>
+                    <member>
+                        <name>success</name>
+                        <value><boolean>1</boolean></value>
+                    </member>
+                    <member>
+                        <name>data</name>
+                        <value>
+                            <struct>
+                                <member>
+                                    <name>connected</name>
+                                    <value><boolean>1</boolean></value>
+                                </member>
+                                <member>
+                                    <name>position</name>
+                                    <value>
+                                        <struct>
+                                            <member>
+                                                <name>x</name>
+                                                <value><double>0.0</double></value>
+                                            </member>
+                                            <member>
+                                                <name>y</name>
+                                                <value><double>0.0</double></value>
+                                            </member>
+                                            <member>
+                                                <name>z</name>
+                                                <value><double>0.0</double></value>
+                                            </member>
+                                        </struct>
+                                    </value>
+                                </member>
+                            </struct>
+                        </value>
+                    </member>
+                </struct>
+            </value>
+        </param>
+    </params>
+</methodResponse>
+        </textarea>
+        <button onclick="testXMLParsing()">Probar Parseo</button>
+        <div id="parsing-result"></div>
+    </div>
+
+    <script type="module">
+        import XMLRPCClient from './assets/js/modules/xmlrpc-client.js';
+        import AuthManager from './assets/js/modules/auth-manager.js';
+
+        let testClient = null;
+        let testAuth = null;
+
+        window.testXMLRPCConnection = async function() {
+            const serverUrl = document.getElementById('test-server').value || 'http://localhost:8080';
+            const resultDiv = document.getElementById('xmlrpc-result');
+            
+            try {
+                testClient = new XMLRPCClient(serverUrl);
+                
+                // Intentar una llamada simple
+                const response = await testClient.call('robot.listCommands', []);
+                
+                resultDiv.innerHTML = '<div class="test-result success">✓ Conexión exitosa</div>';
+                console.log('Connection test result:', response);
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">✗ Error de conexión: ${error.message}</div>`;
+                console.error('Connection test error:', error);
+            }
+        };
+
+        window.testAuthentication = async function() {
+            const username = document.getElementById('test-username').value;
+            const password = document.getElementById('test-password').value;
+            const serverUrl = document.getElementById('test-server').value;
+            const resultDiv = document.getElementById('auth-result');
+            
+            try {
+                testAuth = new AuthManager();
+                const result = await testAuth.login(username, password, serverUrl);
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <div class="test-result success">
+                            ✓ Login exitoso<br>
+                            Usuario: ${result.user.username}<br>
+                            Privilegios: ${result.user.privileges}<br>
+                            Es Admin: ${result.user.isAdmin}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="test-result error">✗ Login fallido: ${result.message}</div>`;
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">✗ Error de autenticación: ${error.message}</div>`;
+                console.error('Auth test error:', error);
+            }
+        };
+
+        window.testRobotStatus = async function() {
+            const resultDiv = document.getElementById('status-result');
+            
+            if (!testClient || !testAuth || !testAuth.getClient()) {
+                resultDiv.innerHTML = '<div class="test-result warning">⚠ Primero debe autenticarse</div>';
+                return;
+            }
+            
+            try {
+                const client = testAuth.getClient();
+                const status = await client.getRobotStatus();
+                
+                resultDiv.innerHTML = `
+                    <div class="test-result success">
+                        ✓ Estado obtenido exitosamente<br>
+                        <pre>${JSON.stringify(status, null, 2)}</pre>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">✗ Error obteniendo estado: ${error.message}</div>`;
+                console.error('Status test error:', error);
+            }
+        };
+
+        window.testBasicCommands = async function() {
+            const resultDiv = document.getElementById('commands-result');
+            
+            if (!testClient || !testAuth || !testAuth.getClient()) {
+                resultDiv.innerHTML = '<div class="test-result warning">⚠ Primero debe autenticarse</div>';
+                return;
+            }
+            
+            const client = testAuth.getClient();
+            const tests = [
+                { name: 'Listar comandos', func: () => client.listCommands() },
+                { name: 'Estado del robot', func: () => client.getRobotStatus() },
+                { name: 'Obtener posición', func: () => client.getPosition() },
+                { name: 'Listar archivos', func: () => client.listGCodeFiles() }
+            ];
+            
+            let results = '<div class="test-result success">Resultados de comandos básicos:</div>';
+            
+            for (const test of tests) {
+                try {
+                    const result = await test.func();
+                    results += `<div class="test-result success">✓ ${test.name}: OK</div>`;
+                    console.log(`${test.name} result:`, result);
+                } catch (error) {
+                    results += `<div class="test-result error">✗ ${test.name}: ${error.message}</div>`;
+                    console.error(`${test.name} error:`, error);
+                }
+            }
+            
+            resultDiv.innerHTML = results;
+        };
+
+        window.testXMLParsing = function() {
+            const xmlInput = document.getElementById('xml-input').value;
+            const resultDiv = document.getElementById('parsing-result');
+            
+            try {
+                if (!testClient) {
+                    testClient = new XMLRPCClient('http://localhost:8080');
+                }
+                
+                const parsed = testClient.parseXMLRPCResponse(xmlInput);
+                
+                resultDiv.innerHTML = `
+                    <div class="test-result success">
+                        ✓ Parseo exitoso<br>
+                        <pre>${JSON.stringify(parsed, null, 2)}</pre>
+                    </div>
+                `;
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="test-result error">✗ Error de parseo: ${error.message}</div>`;
+                console.error('Parsing test error:', error);
+            }
+        };
+
+        // Exponer objetos para debug
+        window.testClient = testClient;
+        window.testAuth = testAuth;
+        
+        console.log('Página de pruebas cargada. Objetos disponibles: testClient, testAuth');
+    </script>
+</body>
+</html>
